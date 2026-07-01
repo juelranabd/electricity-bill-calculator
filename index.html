@@ -1,259 +1,412 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="light">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Electricity Calculator</title>
-    <link rel="stylesheet" href="style.css">
+    <title>Electricity Calculator Pro</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        /* থিম টগল বাটনের জন্য কাস্টম স্টাইল */
+        .theme-toggle-btn {
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: transform 0.2s ease;
+        }
+
+        .theme-toggle-btn:hover {
+            transform: scale(1.1);
+        }
+
+        /* প্রিন্ট করার জন্য বিশেষ সিএসএস (CSS) */
+        @media print {
+            body {
+                background-color: #fff !important;
+                color: #000 !important;
+            }
+
+            body * {
+                visibility: hidden;
+            }
+
+            #printableArea,
+            #printableArea * {
+                visibility: visible;
+            }
+
+            #printableArea {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                border: none !important;
+                box-shadow: none !important;
+            }
+
+            /* এক পেজে ডাটা ফিট করার জন্য স্পেস ম্যানেজমেন্ট */
+            .card-body {
+                padding: 12px !important;
+            }
+            
+            .table-responsive {
+                margin-top: 8px !important;
+                margin-bottom: 8px !important;
+            }
+
+            .table th, .table td {
+                padding: 4px 6px !important; /* টেবিলের সেলের স্পেস কমানো হয়েছে */
+                font-size: 13px !important;
+            }
+
+            .mt-4 {
+                margin-top: 10px !important; /* টেবিলগুলোর মাঝের গ্যাপ কমানো হয়েছে */
+            }
+
+            .mt-5 {
+                margin-top: 20px !important; /* সিগনেচার সেকশনের গ্যাপ সামঞ্জস্য করা হয়েছে */
+            }
+
+            /* ইনপুট এরিয়া, বাটন ও থিম টগলার কাগজে প্রিন্ট হবে না */
+            .no-print {
+                display: none !important;
+            }
+
+            /* প্রিন্ট ভিউ এর বিশেষ সেকশনগুলো কাগজের কপিতে ভেসে উঠবে */
+            #print-info-section,
+            #print-footer-signature,
+            .print-only-footer {
+                display: block !important;
+            }
+        }
+
+        /* শুধুমাত্র প্রিন্ট কপিতে ফুটার পজিশন করার জন্য */
+        .print-only-footer {
+            display: none;
+            text-align: center;
+            font-size: 11px;
+            color: #555;
+            margin-top: 20px;
+            border-top: 1px dashed #ccc;
+            padding-top: 5px;
+        }
+    </style>
 </head>
 
-<body>
+<body class="bg-light-subtle">
     <div class="container my-5">
-        <div class="card shadow">
-            <div class="card-header bg-primary text-white text-center py-3">
-                <h3 class="mb-0 fw-bold">বিদ্যুৎ বিল ক্যালকুলেটর (ট্যারিফ ভিত্তিক)</h3>
-            </div>
-            <div class="card-body p-4">
-                <div class="row g-3 mb-4 p-3 bg-light rounded border">
+        <!-- বড় স্ক্রিনে কন্টেইনার উইডথ ছোট এবং মোবাইলে ১০০% করার রেসপন্সিভ গ্রিড -->
+        <div class="col-12 col-md-10 col-lg-8 col-xl-7 mx-auto">
 
-                    <div class="col-md-5">
-                        <div class="bg-secondary text-light p-3 rounded h-100">
-                            <label for="totalUnits" class="form-label fw-bold"> মোট ব্যবহৃত ইউনিট (Total Unit):</label>
-                            <input type="number" id="totalUnits" value="400" min="0" class="form-control fw-bold fs-5">
+            <!-- পুরো প্রিন্ট করার এরিয়া -->
+            <div id="printableArea" class="card shadow">
+
+                <!-- কার্ড হেডার: ডানপাশে লাইভ ডেইট-টাইম এবং থিম চেঞ্জার -->
+                <div class="card-header bg-primary text-white p-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center">
+                        <h4 class="mb-0 fw-bold">বিদ্যুৎ বিল ক্যালকুলেটর</h4>
+                        <div class="d-flex align-items-center gap-3">
+                            <div id="currentDateTime" class="fw-semibold text-end small"></div>
+                            <!-- ২ নম্বর ফিচার: ডার্ক মোড টগলার আইকন -->
+                            <span id="themeToggler" class="theme-toggle-btn no-print" onclick="toggleTheme()">🌙</span>
                         </div>
                     </div>
+                </div>
 
-                    <div class="col-md-2">
-                        <div class="bg-secondary text-light p-3 rounded h-100">
+                <div class="card-body p-4">
+
+                    <!-- ১ নম্বর ফিচার: প্লেসহোল্ডার সিস্টেম (ডিফল্ট ভ্যালু ফাকা রাখা হয়েছে) -->
+                    <div class="row g-3 mb-2 p-3 bg-body-tertiary rounded border no-print">
+                        <div class="col-md-4">
+                            <label for="totalUnits" class="form-label fw-bold">মোট ব্যবহৃত ইউনিট:</label>
+                            <input type="number" id="totalUnits" placeholder="উদাঃ 250" min="0"
+                                class="form-control fw-bold">
+                        </div>
+
+                        <div class="col-md-3">
                             <label for="loadKW" class="form-label fw-bold">লোড (KW):</label>
-                            <input type="number" id="loadKW" value="2" min="1" class="form-control fw-bold fs-5">
+                            <input type="number" id="loadKW" value="2" min="1" class="form-control fw-bold">
+                        </div>
+
+                        <div class="col-md-5">
+                            <label for="tariffType" class="form-label fw-bold">ট্যারিফ ক্যাটাগরি:</label>
+                            <select id="tariffType" class="form-select fw-semibold">
+                                <option value="LT-A" selected>1. LT-A (আবাসিক)</option>
+                                <option value="LT-B">2. LT-B (সেচ/কৃষি)</option>
+                                <option value="LT-C1">3. LT-C1 (ক্ষুদ্র শিল্প)</option>
+                                <option value="LT-C2">4. LT-C2 (নির্মাণ)</option>
+                                <option value="LT-D1">5. LT-D1 (শিক্ষা, ধর্মীয়, দাতব্য ও হাসপাতাল)</option>
+                                <option value="LT-D2">6. LT-D2 (রাস্তার বাতি ও পানির পাম্প)</option>
+                                <option value="LT-D3">7. LT-D3 (চার্জিং স্টেশন)</option>
+                                <option value="LT-E">8. LT-E (বাণিজ্যিক ও অফিস)</option>
+                                <option value="LT-T">9. LT-T (অস্থায়ী)</option>
+                            </select>
                         </div>
                     </div>
 
-                    <div class="col-md-5">
-                        <div class="bg-secondary text-light p-3 rounded h-100">
-                            <label class="form-label fw-bold d-block mb-2">ট্যারিফ ক্যাটাগরি (Tariff Type):</label>
-                            <div class="d-flex flex-wrap gap-2">
-                                <div class="form-check form-check-inline m-0">
-                                    <input type="radio" class="form-check-input" name="tariffType" id="tariffLTA"
-                                        value="LT-A" checked>
-                                    <label for="tariffLTA" class="form-check-label fw-semibold">LT-A (আবাসিক)</label>
-                                </div>
-                                <div class="form-check form-check-inline m-0">
-                                    <input type="radio" class="form-check-input" name="tariffType" id="tariffLTB"
-                                        value="LT-B">
-                                    <label for="tariffLTB" class="form-check-label fw-semibold">LT-B (সেচ)</label>
-                                </div>
-                                <div class="form-check form-check-inline m-0">
-                                    <input type="radio" class="form-check-input" name="tariffType" id="tariffLTC2"
-                                        value="LT-C2">
-                                    <label for="tariffLTC2" class="form-check-label fw-semibold">LT-C2 (নির্মান)</label>
-                                </div>
-                                <div class="form-check form-check-inline m-0">
-                                    <input type="radio" class="form-check-input" name="tariffType" id="tariffLTE"
-                                        value="LT-E">
-                                    <label for="tariffLTE" class="form-check-label fw-semibold">LT-E (বানিজ্যিক)</label>
-                                </div>
+                    <!-- ৩ নম্বর ফিচার: ইনপুট ভ্যালিডেশন এবং লাল অ্যালার্ট মেসেজ -->
+                    <div id="validationAlert" class="alert alert-danger d-none no-print fw-bold mb-3" role="alert">
+                        ⚠️ অনুগ্রহ করে শূন্য (0) বা তার চেয়ে বড় সঠিক ধনাত্মক সংখ্যা ইনপুট দিন!
+                    </div>
+
+                    <!-- প্রিন্ট ভিউ এরিয়া -->
+                    <div id="print-info-section" class="d-none border-bottom pb-2 mb-3">
+                        <div class="row g-2">
+                            <div class="col-6 text-dark"><strong>ট্যারিফ ক্যাটাগরি:</strong> <span id="print-tariff"
+                                    class="text-primary fw-bold">-</span></div>
+                            <div class="col-6 text-end text-dark"><strong>ব্যব্যহৃত ইউনিট:</strong> <span
+                                    id="print-unit" class="fw-bold">0</span> kWh</div>
+                            <div class="col-12 text-end text-muted small"><strong>অনুমোদিত লোড:</strong> <span
+                                    id="print-load">0</span> KW</div>
+                        </div>
+                    </div>
+
+                    <!-- আবাসিক (LT-A) এর স্ল্যাব টেবিল -->
+                    <div class="table-responsive d-none" id="ltaTableStructure">
+                        <table
+                            class="table table-hover table-striped table-bordered text-center table-success align-middle">
+                            <thead class="table-primary text-dark fw-bold">
+                                <tr>
+                                    <th colspan="4" class="py-2 bg-info text-white">ধাপ অনুযায়ী বিদ্যুৎ ব্যবহারের বিবরণ
+                                    </th>
+                                </tr>
+                                <tr>
+                                    <th>ধাপ</th>
+                                    <th>মূল্যহার (Tk)</th>
+                                    <th>ব্যবহার (kWh)</th>
+                                    <th>চার্জ (Tk.)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="fw-semibold text-primary">লাইফ লাইন <small
+                                            class="text-muted">[০-৫০]</small></td>
+                                    <td class="fw-bold">4.63</td>
+                                    <td id="usage-lifeline" class="fw-bold text-secondary">0</td>
+                                    <td id="charge-lifeline" class="fw-bold text-dark">0.00</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold text-primary">প্রথম <small class="text-muted">[০-৭৫]</small>
+                                    </td>
+                                    <td class="fw-bold">5.26</td>
+                                    <td id="usage-step1" class="fw-bold text-secondary">0</td>
+                                    <td id="charge-step1" class="fw-bold text-dark">0.00</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold text-primary">দ্বিতীয় <small
+                                            class="text-muted">[৭৬-২০০]</small></td>
+                                    <td class="fw-bold">8.50</td>
+                                    <td id="usage-step2" class="fw-bold text-secondary">0</td>
+                                    <td id="charge-step2" class="fw-bold text-dark">0.00</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold text-primary">তৃতীয় <small
+                                            class="text-muted">[২০১-৩০০]</small></td>
+                                    <td class="fw-bold">9.10</td>
+                                    <td id="usage-step3" class="fw-bold text-secondary">0</td>
+                                    <td id="charge-step3" class="fw-bold text-dark">0.00</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold text-primary">চতুর্থ <small
+                                            class="text-muted">[৩০১-৪০০]</small></td>
+                                    <td class="fw-bold">9.62</td>
+                                    <td id="usage-step4" class="fw-bold text-secondary">0</td>
+                                    <td id="charge-step4" class="fw-bold text-dark">0.00</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold text-primary">পঞ্চম <small
+                                            class="text-muted">[৪০১-৬০০]</small></td>
+                                    <td class="fw-bold">15.01</td>
+                                    <td id="usage-step5" class="fw-bold text-secondary">0</td>
+                                    <td id="charge-step5" class="fw-bold text-dark">0.00</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold text-primary">ষষ্ঠ <small class="text-muted">[৬০০+]</small>
+                                    </td>
+                                    <td class="fw-bold">17.35</td>
+                                    <td id="usage-step6" class="fw-bold text-secondary">0</td>
+                                    <td id="charge-step6" class="fw-bold text-dark">0.00</td>
+                                </tr>
+                            </tbody>
+                            <tfoot class="table-light fw-bold">
+                                <tr>
+                                    <td colspan="2" class="text-start ps-3 text-primary">মোট এনার্জি চার্জ</td>
+                                    <td id="total-usage-display" class="text-danger">0</td>
+                                    <td id="total-charge-display" class="text-danger">0.00</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <!-- ফ্ল্যাট রেট ভিত্তিক বিবরণ -->
+                    <div class="table-responsive d-none" id="touTableStructure">
+                        <table
+                            class="table table-hover table-striped table-bordered text-center table-warning align-middle">
+                            <thead class="table-dark text-white fw-bold">
+                                <tr>
+                                    <th colspan="4" class="py-2 bg-gradient">বিদ্যুৎ ব্যবহারের বিবরণ</th>
+                                </tr>
+                                <tr>
+                                    <th>আইটেম সমূহ</th>
+                                    <th>ইউনিট (kWh)</th>
+                                    <th>রেট (Tk.)</th>
+                                    <th>টাকা (Taka)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td id="tou-item-name" class="fw-semibold text-start ps-3">এনার্জি চার্জ</td>
+                                    <td id="tou-unit-flat" class="fw-bold text-secondary">0</td>
+                                    <td id="tou-rate-flat" class="fw-bold">0.00</td>
+                                    <td id="tou-charge-flat" class="fw-bold text-dark">0.00</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- ফাইনাল সামারি টেবিল (উইডথ অনুপাত ৮:৪ বা ৬৬.৬৬% : ৩৩.৩৩% করা হয়েছে) -->
+                    <div class="table-responsive mt-4 d-none" id="summaryTableStructure">
+                        <table class="table table-bordered table-striped table-success align-middle">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th colspan="2" class="text-center">বিল সামারি ও অন্যান্য চার্জ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="fw-semibold" style="width: 66.66%;">মোট এনার্জি চার্জ (Tk.):</td>
+                                    <td id="totalEnergyCharge" class="fw-bold text-end" style="width: 33.33%;">0.00</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold">ডিমান্ড চার্জ (Tk.):</td>
+                                    <td id="totalDemandCharge" class="fw-bold text-end">0.00</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold">এনার্জি ও ডিমান্ড চার্জের যোগফল (Tk.):</td>
+                                    <td id="EnergyDemandCharge" class="fw-bold text-end">0.00</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold">ভ্যাট:</td>
+                                    <td id="vat" class="fw-bold text-end">0.00</td>
+                                </tr>
+                                <tr class="table-warning">
+                                    <td class="fw-bold text-primary">সর্বমোট বিল (নির্ধারিত সময়ের মধ্যে) (Tk.):</td>
+                                    <td id="totalAmount" class="fw-bold text-primary text-end">0.00</td>
+                                </tr>
+                                <tr class="table-danger">
+                                    <td class="fw-bold text-danger">বিলম্ব মাশুলসহ মোট বিল (Tk.):</td>
+                                    <td id="latepay" class="fw-bold text-danger text-end">0.00</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- ৪ নম্বর ফিচার: প্রিন্ট কপির অফিসিয়াল ডিসক্লেইমার ও স্বাক্ষর (শুধু প্রিন্ট ভিউতে দেখাবে) -->
+                    <div class="d-none mt-5 pt-3" id="print-footer-signature">
+                        <div class="row align-items-end">
+                            <div class="col-7 text-muted" style="font-size: 11px;">
+                                * এটি একটি কম্পিউটার জেনারেটেড কপি। বিদ্যুৎ বিতরণকারী কর্তৃপক্ষের মূল বিলের সাথে সামান্য
+                                তারতম্য হতে পারে।
+                            </div>
+                            <div class="col-5 text-end text-dark">
+                                <span class="border-top border-dark pt-1 px-3 small fw-bold">গ্রাহকের স্বাক্ষর</span>
                             </div>
                         </div>
                     </div>
 
-                </div>
-
-                <div class="mb-4 text-center">
-                    <button class="btn btn-primary px-4 fw-bold" onclick="calculateBill()">Calculate Charges</button>
-                </div>
-
-                <div class="row mt-4 w-75 mx-auto" id="ltaTableStructure">
-                    <div class="col-12">
-                        <div class="table-responsive">
-                            <table
-                                class="table table-hover table-striped table-success table-bordered text-center  align-middle">
-                                <thead class="table-primary text-dark fw-bold align-middle">
-                                    <tr>
-                                        <th colspan="4" class="py-2 fs-5 bg-info text-white">ধাপ অনুযায়ী বিদ্যুৎ
-                                            ব্যবহারের বিবরণ</th>
-                                    </tr>
-                                    <tr>
-                                        <th>ধাপ</th>
-                                        <th>মূল্যহার (Tk/kWh)</th>
-                                        <th>বিদ্যুৎ ব্যবহার (kWh)</th>
-                                        <th>এনার্জি চার্জ (Tk.)</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="slabTableBody">
-                                    <tr>
-                                        <td class="fw-semibold text-primary">লাইফ লাইন <br><small
-                                                class="text-muted">[০-৫০]</small></td>
-                                        <td class="fw-bold">4.63</td>
-                                        <td id="usage-lifeline" class="fw-bold text-secondary">0</td>
-                                        <td id="charge-lifeline" class="fw-bold text-dark">0.00</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-semibold text-primary">প্রথম <br><small
-                                                class="text-muted">[০-৭৫]</small></td>
-                                        <td class="fw-bold">5.26</td>
-                                        <td id="usage-step1" class="fw-bold text-secondary">0</td>
-                                        <td id="charge-step1" class="fw-bold text-dark">0.00</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-semibold text-primary">দ্বিতীয় <br><small
-                                                class="text-muted">[৭৬-২০০]</small></td>
-                                        <td class="fw-bold">8.50</td>
-                                        <td id="usage-step2" class="fw-bold text-secondary">0</td>
-                                        <td id="charge-step2" class="fw-bold text-dark">0.00</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-semibold text-primary">তৃতীয় <br><small
-                                                class="text-muted">[২০১-৩০০]</small></td>
-                                        <td class="fw-bold">9.10</td>
-                                        <td id="usage-step3" class="fw-bold text-secondary">0</td>
-                                        <td id="charge-step3" class="fw-bold text-dark">0.00</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-semibold text-primary">চতুর্থ <br><small
-                                                class="text-muted">[৩০১-৪০০]</small></td>
-                                        <td class="fw-bold">9.62</td>
-                                        <td id="usage-step4" class="fw-bold text-secondary">0</td>
-                                        <td id="charge-step4" class="fw-bold text-dark">0.00</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-semibold text-primary">পঞ্চম <br><small
-                                                class="text-muted">[৪০১-৬০০]</small></td>
-                                        <td class="fw-bold">15.01</td>
-                                        <td id="usage-step5" class="fw-bold text-secondary">0</td>
-                                        <td id="charge-step5" class="fw-bold text-dark">0.00</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-semibold text-primary">ষষ্ঠ <br><small class="text-muted">[৬০০ এর
-                                                ঊর্ধ্বে]</small></td>
-                                        <td class="fw-bold">17.35</td>
-                                        <td id="usage-step6" class="fw-bold text-secondary">0</td>
-                                        <td id="charge-step6" class="fw-bold text-dark">0.00</td>
-                                    </tr>
-                                </tbody>
-                                <tfoot class="table-light fw-bold fs-5">
-                                    <tr>
-                                        <td colspan="2" class="text-start ps-3 text-primary fw-bold">মোট এনার্জি চার্জ
-                                        </td>
-                                        <td id="total-usage-display" class="text-danger">0</td>
-                                        <td id="total-charge-display" class="text-danger">0.00</td>
-                                    </tr>
-                                </tfoot>
-                            </table>
-                        </div>
+                    <!-- প্রিন্ট কপিতে কপিরাইট ফুটার দেখানোর এরিয়া -->
+                    <div class="print-only-footer">
+                        © 2026 EngrJuelRana. All rights reserved.
                     </div>
-                </div>
 
-                <div class="row mt-4 w-75 mx-auto" id="touTableStructure">
-                    <div class="col-12">
-                        <div class="table-responsive">
-                            <table
-                                class="table table-hover table-striped table-bordered text-center table-warning align-middle">
-                                <thead class="table-dark text-white fw-bold align-middle">
-                                    <tr>
-                                        <th>আইটেম সমূহ</th>
-                                        <th>ইউনিট [Unit] (kWh)</th>
-                                        <th>রেট [Rate] (Tk.)</th>
-                                        <th>টাকা [Taka]</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr>
-                                        <td class="fw-semibold text-start ps-3">এনার্জি চার্জ</td>
-                                        <td id="tou-unit-flat" class="fw-bold text-secondary">0</td>
-                                        <td id="tou-rate-flat" class="fw-bold">5.25</td>
-                                        <td id="tou-charge-flat" class="fw-bold text-dark">0.00</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
+                    <!-- প্রিন্ট বাটন -->
+                    <div class="text-center mt-4 no-print">
+                        <button class="btn btn-danger px-4 fw-bold shadow-sm" onclick="window.print()">
+                            🖨️ প্রিন্ট করুন (Print Bill)
+                        </button>
                     </div>
+
                 </div>
+            </div> <!--カード শেষ হলো -->
 
-
-
-
-                <div class="row mt-4 w-75 mx-auto" id="summaryTableStructure">
-                    <div class="col-12">
-                        <div class="table-responsive">
-                            <table class="table table-bordered table-striped bg-white">
-                                <thead class="table-dark">
-                                    <tr>
-                                        <th colspan="2" class="text-center">বিল সামারি ও অন্যান্য চার্জ</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr>
-                                        <td class="fw-semibold w-50">মোট এনার্জি চার্জ (Tk.):</td>
-                                        <td id="totalEnergyCharge" class="fw-bold text-end">0.00</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-semibold">ডিমান্ড চার্জ (Tk.):</td>
-                                        <td id="totalDemandCharge" class="fw-bold text-end">0.00</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-semibold">এনার্জি ও ডিমান্ড চার্জের যোগফল (Tk.):</td>
-                                        <td id="EnergyDemandCharge" class="fw-bold text-end">0.00</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-semibold">ভ্যাট (৫%):</td>
-                                        <td id="vat" class="fw-bold text-end">0.00</td>
-                                    </tr>
-                                    <tr class="table-warning">
-                                        <td class="fw-bold text-primary">সর্বমোট বিল (নির্ধারিত সময়ের মধ্যে) (Tk.):</td>
-                                        <td id="totalAmount" class="fw-bold text-primary text-end">0.00</td>
-                                    </tr>
-                                    <tr class="table-danger">
-                                        <td class="fw-bold text-danger">বিলম্ব মাশুলসহ মোট বিল (Tk.):</td>
-                                        <td id="latepay" class="fw-bold text-danger text-end">0.00</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
-
-
-
-
-
+            <!-- কপিরাইট ফুটার সেকশন (ফেসবুক লিংকসহ স্ক্রিন ভিউ) -->
+            <div class="text-center mt-4 text-muted small no-print">
+                <p>© 2026 <a href="https://www.facebook.com/engrjuelrana" target="_blank"
+                        class="text-decoration-none fw-bold text-secondary">EngrJuelRana</a>. All rights reserved.</p>
             </div>
+
         </div>
-    </div>
+    </div> <!-- কন্টেইনার শেষ হলো -->
 
     <script>
-        // ইনপুট এবং রেডিও বাটনে লিসেনার
+        // লাইভ সময় ও তারিখ দেখানোর ফাংশন (বাংলা ফরমেট)
+        function updateDateTime() {
+            const now = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+            document.getElementById('currentDateTime').innerText = now.toLocaleDateString('bn-BD', options);
+        }
+        setInterval(updateDateTime, 1000);
+        updateDateTime();
+
+        // ২ নম্বর ফিচারের ফাংশন: থিম টগল (ডার্ক/লাইট মোড)
+        function toggleTheme() {
+            const htmlTag = document.documentElement;
+            const toggler = document.getElementById('themeToggler');
+            if (htmlTag.getAttribute('data-bs-theme') === 'light') {
+                htmlTag.setAttribute('data-bs-theme', 'dark');
+                toggler.innerText = '☀️';
+            } else {
+                htmlTag.setAttribute('data-bs-theme', 'light');
+                toggler.innerText = '🌙';
+            }
+        }
+
+        // ইভেন্ট লিসেনার যুক্ত করা
         document.getElementById('totalUnits').addEventListener('input', calculateBill);
         document.getElementById('loadKW').addEventListener('input', calculateBill);
+        document.getElementById('tariffType').addEventListener('change', calculateBill);
 
-        document.querySelectorAll('input[name="tariffType"]').forEach(radio => {
-            radio.addEventListener('change', calculateBill);
-        });
-
-        // টেবিল কন্টেইনার ভেরিয়েবল
         let ltaTable = document.getElementById('ltaTableStructure');
         let touTable = document.getElementById('touTableStructure');
         let summaryTable = document.getElementById('summaryTableStructure');
+        let alertBox = document.getElementById('validationAlert');
 
         function calculateBill() {
-            let selectedTariff = document.querySelector('input[name="tariffType"]:checked').value;
+            let selectedTariff = document.getElementById('tariffType').value;
 
-            let totalUnits = parseFloat(document.getElementById('totalUnits').value) || 0;
-            let loadKW = parseFloat(document.getElementById('loadKW').value) || 0;
+            // ৩ নম্বর ফিচার: যদি ইনপুট খালি থাকে তবে হিসাবকে ০ ধরবে (কোনো এরর বা NaN দেখাবে না)
+            let totalUnitsRaw = document.getElementById('totalUnits').value;
+            let loadKWRaw = document.getElementById('loadKW').value;
+
+            let totalUnits = parseFloat(totalUnitsRaw) || 0;
+            let loadKW = parseFloat(loadKWRaw) || 0;
+
+            // ৩ নম্বর ফিচার: নেগেティブ বা ইনভ্যালিড সংখ্যা দিলে ওয়ার্নিং অ্যালার্ট শো করবে
+            if (parseFloat(totalUnitsRaw) < 0 || parseFloat(loadKWRaw) < 0) {
+                alertBox.classList.remove('d-none');
+                ltaTable.classList.add('d-none');
+                touTable.classList.add('d-none');
+                summaryTable.classList.add('d-none');
+                return;
+            } else {
+                alertBox.classList.add('d-none');
+            }
+
+            // ইনপুট বক্স সম্পূর্ণ ফাঁকা থাকলে টেবিলগুলো হাইড করে রাখবে (ক্লিন ইউআই এর জন্য)
+            if (totalUnitsRaw === "" && loadKWRaw === "") {
+                ltaTable.classList.add('d-none');
+                touTable.classList.add('d-none');
+                summaryTable.classList.add('d-none');
+                return;
+            }
 
             let energyCharge = 0;
             let demandCharge = 0;
-            let vatPercent = 0.05; // বাই-ডিফল্ট ভ্যাট ৫%
+            let vatPercent = 0.05;
 
-            // ১. ট্যারিফ অনুযায়ী কন্ডিশন, টেবিল কন্ট্রোল ও হিসাব
             if (selectedTariff === 'LT-A') {
-                // --- আবাসিক (LT-A) ---
+                // --- ১. আবাসিক (LT-A) ---
                 ltaTable.classList.remove('d-none');
-                touTable.classList.add('d-none'); // TOU টেবিল হাইড থাকবে
+                touTable.classList.add('d-none');
                 summaryTable.classList.remove('d-none');
 
                 demandCharge = loadKW * 42;
@@ -263,9 +416,8 @@
                 let uLife = 0, u1 = 0, u2 = 0, u3 = 0, u4 = 0, u5 = 0, u6 = 0;
                 let tempUnits = totalUnits;
 
-                if (totalUnits <= 50 && totalUnits > 0) {
-                    uLife = totalUnits;
-                } else {
+                if (totalUnits <= 50 && totalUnits > 0) { uLife = totalUnits; }
+                else {
                     if (tempUnits > 75) { u1 = 75; tempUnits -= 75; } else { u1 = tempUnits; tempUnits = 0; }
                     if (tempUnits > 125) { u2 = 125; tempUnits -= 125; } else { u2 = tempUnits; tempUnits = 0; }
                     if (tempUnits > 100) { u3 = 100; tempUnits -= 100; } else { u3 = tempUnits; tempUnits = 0; }
@@ -274,17 +426,11 @@
                     if (tempUnits > 0) { u6 = tempUnits; }
                 }
 
-                let cLife = uLife * rates.lifeline;
-                let c1 = u1 * rates.step1;
-                let c2 = u2 * rates.step2;
-                let c3 = u3 * rates.step3;
-                let c4 = u4 * rates.step4;
-                let c5 = u5 * rates.step5;
-                let c6 = u6 * rates.step6;
+                let cLife = uLife * rates.lifeline; let c1 = u1 * rates.step1; let c2 = u2 * rates.step2;
+                let c3 = u3 * rates.step3; let c4 = u4 * rates.step4; let c5 = u5 * rates.step5; let c6 = u6 * rates.step6;
 
                 energyCharge = cLife + c1 + c2 + c3 + c4 + c5 + c6;
 
-                // ১ম টেবিল (LT-A) ইন্টারফেস আপডেট
                 document.getElementById('usage-lifeline').innerText = uLife;
                 document.getElementById('usage-step1').innerText = u1;
                 document.getElementById('usage-step2').innerText = u2;
@@ -300,69 +446,82 @@
                 document.getElementById('charge-step4').innerText = c4.toFixed(2);
                 document.getElementById('charge-step5').innerText = c5.toFixed(2);
                 document.getElementById('charge-step6').innerText = c6.toFixed(2);
-
                 document.getElementById('total-usage-display').innerText = totalUnits;
                 document.getElementById('total-charge-display').innerText = energyCharge.toFixed(2);
 
             } else {
-                // --- LT-B, LT-C2, এবং LT-E এর জন্য কমন লজিক ---
+                // --- ফ্ল্যাট রেট ট্যারিফ সমূহ ---
                 ltaTable.classList.add('d-none');
-                touTable.classList.remove('d-none'); // এই তিনটির ক্ষেত্রেই TOU টেবিলটি দেখাবে
+                touTable.classList.remove('d-none');
                 summaryTable.classList.remove('d-none');
 
                 let rateFlat = 0;
                 let itemName = "";
 
-                if (selectedTariff === 'LT-E') {
-                    // --- বাণিজ্যিক ---
-                    itemName = "এনার্জি (বাণিজ্যিক)[kWh]";
-                    demandCharge = loadKW * 90;
-                    rateFlat = 15.36;
-                    vatPercent = 0.05;
-                } else if (selectedTariff === 'LT-B') {
-                    // --- সেচ ---
-                    itemName = "এনার্জি (সেচ)[kWh]";
-                    demandCharge = loadKW * 42;
-                    rateFlat = 6.04;
-                    vatPercent = 0; // ভ্যাট ০
+                if (selectedTariff === 'LT-B') {
+                    itemName = "এনার্জি চার্জ (সেচ/কৃষি)[LT-B]";
+                    demandCharge = loadKW * 42; rateFlat = 6.04; vatPercent = 0;
+                } else if (selectedTariff === 'LT-C1') {
+                    itemName = "এনার্জি চার্জ (ক্ষুদ্র শিল্প)[LT-C1]";
+                    demandCharge = loadKW * 48; rateFlat = 12.73; vatPercent = 0.05;
                 } else if (selectedTariff === 'LT-C2') {
-                    // --- নির্মাণ ---
-                    itemName = "এনার্জি (নির্মাণ)[kWh]";
-                    demandCharge = loadKW * 120;
-                    rateFlat = 18.09;
-                    vatPercent = 0.05;
+                    itemName = "এনার্জি চার্জ (নির্মাণ)[LT-C2]";
+                    demandCharge = loadKW * 120; rateFlat = 18.09; vatPercent = 0.05;
+                } else if (selectedTariff === 'LT-D1') {
+                    itemName = "এনার্জি চার্জ (শিক্ষা ও দাতব্য)[LT-D1]";
+                    demandCharge = loadKW * 60; rateFlat = 9.05; vatPercent = 0.05;
+                } else if (selectedTariff === 'LT-D2') {
+                    itemName = "এনার্জি চার্জ (রাস্তার বাতি ও পাম্প)[LT-D2]";
+                    demandCharge = loadKW * 90; rateFlat = 11.46; vatPercent = 0.05;
+                } else if (selectedTariff === 'LT-D3') {
+                    itemName = "এনার্জি চার্জ (চার্জিং স্টেশন)[LT-D3]";
+                    demandCharge = loadKW * 90; rateFlat = 11.36; vatPercent = 0.05;
+                } else if (selectedTariff === 'LT-E') {
+                    itemName = "এনার্জি চার্জ (বাণিজ্যিক ও অফিস)[LT-E]";
+                    demandCharge = loadKW * 90; rateFlat = 15.36; vatPercent = 0.05;
+                } else if (selectedTariff === 'LT-T') {
+                    itemName = "এনার্জি চার্জ (অস্থায়ী)[LT-T]";
+                    demandCharge = loadKW * 120; rateFlat = 23.81; vatPercent = 0.05;
                 }
 
-                // হিসাব
                 let chargeFlat = totalUnits * rateFlat;
                 energyCharge = chargeFlat;
 
-                // TOU টেবিলের তথ্য ডায়নামিকালি পরিবর্তন ও পুশ করা
-                touTable.querySelector('tbody tr td:first-child').innerText = itemName; // রো-এর নাম পরিবর্তন
+                document.getElementById('tou-item-name').innerText = itemName;
                 document.getElementById('tou-unit-flat').innerText = totalUnits;
                 document.getElementById('tou-rate-flat').innerText = rateFlat.toFixed(2);
                 document.getElementById('tou-charge-flat').innerText = chargeFlat.toFixed(2);
             }
 
-            // ২. ফাইনাল সামারি টেবিল আপডেট (সব ট্যারিফের জন্য কমন)
+            // --- বিল সামারি আপডেট ---
             document.getElementById('totalEnergyCharge').innerText = energyCharge.toFixed(2);
             document.getElementById('totalDemandCharge').innerText = demandCharge.toFixed(2);
 
             let combinedCharge = energyCharge + demandCharge;
             document.getElementById('EnergyDemandCharge').innerText = combinedCharge.toFixed(2);
 
-            let vat = combinedCharge * vatPercent;
-            document.getElementById('vat').innerText = vat.toFixed(2);
+            // ভ্যাট ক্যালকুলেশনে Math.ceil ব্যবহার
+            let vat = Math.ceil(combinedCharge * vatPercent);
+            document.getElementById('vat').innerText = vat + ".00";
 
-            let totalAmount = combinedCharge + vat;
-            document.getElementById('totalAmount').innerText = totalAmount.toFixed(2);
-            document.getElementById('latepay').innerText = (totalAmount + (combinedCharge * 0.05)).toFixed(2);
+            // সর্বমোট বিল ক্যালকুলেশনে Math.ceil ব্যবহার
+            let totalAmount = Math.ceil(combinedCharge + vat);
+            document.getElementById('totalAmount').innerText = totalAmount + ".00";
+
+            // বিলম্ব মাশুলসহ মোট বিল ক্যালকুলেশনে Math.ceil ব্যবহার
+            let latepay = Math.ceil(totalAmount + (combinedCharge * 0.05));
+            document.getElementById('latepay').innerText = latepay + ".00";
+
+            // --- প্রিন্ট কপির ডাটা আপডেট ---
+            document.getElementById('print-unit').innerText = totalUnits;
+            document.getElementById('print-load').innerText = loadKW;
+            let tariffSelect = document.getElementById('tariffType');
+            document.getElementById('print-tariff').innerText = tariffSelect.options[tariffSelect.selectedIndex].text;
         }
 
-        // পেজ ফার্স্ট লোড
+        // অ্যাপ ইনিশিয়াল রান
         calculateBill();
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 
 </html>
